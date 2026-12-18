@@ -9,6 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
+    if: ${{ false }} # new catalog imports paused by owner
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

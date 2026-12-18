@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   editions:
+    if: ${{ !inputs.execute_import }} # permit validation only while bulk repair owns writes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

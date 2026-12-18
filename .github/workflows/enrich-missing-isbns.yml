@@ -8,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   enrich:
+    if: ${{ false }} # ISBN enrichment discontinued by owner
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:

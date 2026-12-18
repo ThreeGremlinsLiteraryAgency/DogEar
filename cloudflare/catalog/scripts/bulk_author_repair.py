@@ -9,8 +9,12 @@ ART = Path("author-repair-matches.jsonl.gz")
 REPORT = Path("author-repair-report.json")
 WORK = re.compile(r"OL[0-9]+W\Z")
 AUTHOR = re.compile(r"OL[0-9]+A\Z")
-MAX_WRITES = 20000
-MAX_READS = 1500000
+MAX_WRITES = 80000  # Account-wide repair ceiling; leave 20k writes for live usage.
+MAX_READS = 1500000  # Per-run ceiling when analytics are unavailable.
+ACCOUNT_READ_CEILING = 4500000
+FINAL_READ_RESERVE = 350000
+# Existing importers were paused during this UTC day, after substantial usage.
+TRANSITION_DAY = '2026-12-18'
 BATCH = 20
 DAY = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 used_reads = used_writes = 0
@@ -139,7 +143,37 @@ def fts_ids(keys):
             if row["work_key"] in keys: result[row["work_key"]].append(row["rowid"])
         cursor=rows[-1]["rowid"]
 
+def account_usage():
+    try:
+        account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
+        gql='query { viewer { accounts(filter:{accountTag:"'+account+'"}) { d1AnalyticsAdaptiveGroups(limit:100,filter:{date_geq:"'+DAY+'",date_leq:"'+DAY+'"}) { sum { rowsRead rowsWritten } } } } }'
+        groups=api("/graphql",{"query":gql})["data"]["viewer"]["accounts"][0]["d1AnalyticsAdaptiveGroups"]
+        if not isinstance(groups,list): raise RuntimeError("Missing analytics groups")
+        reads=sum(x["sum"]["rowsRead"] for x in groups)
+        writes=sum(x["sum"]["rowsWritten"] for x in groups)
+        if reads<0 or writes<0: raise RuntimeError("Invalid usage")
+        return reads,writes
+    except Exception as ex:
+        print("Account analytics unavailable:",type(ex).__name__,flush=True)
+        return None
+
 def apply():
+    # Check usage before any catalog-wide scans. A new UTC day is essential
+    # when the previous importers consumed untracked reads/writes.
+    usage=account_usage()
+    start_reads,start_writes=usage or (0,0)
+    tracked_rows=query("SELECT rows_written FROM catalog_import_budget WHERE day_utc=?",[DAY])
+    tracked=tracked_rows[0]["rows_written"] if tracked_rows else 0
+    if (DAY==TRANSITION_DAY and usage is None) or (usage is not None and start_reads>=3600000):
+        print("Deferring repair: insufficient confirmed account read headroom; next UTC day will retry.",flush=True)
+        return
+    if usage is None and tracked>0:
+        print("Deferring repeat run: account analytics unavailable and today's ledger is nonempty.",flush=True)
+        return
+    if max(start_writes,tracked)+2500>MAX_WRITES:
+        print("Daily write budget already exhausted.",flush=True)
+        return
+    print("Account usage at start:",usage,"shared tracked writes:",tracked,flush=True)
     before=counts()
     todo=set(missing())
     matches={}
@@ -152,27 +186,22 @@ def apply():
             matches[key]=pairs
     print("Pending confirmed matches",len(matches),"before",before,flush=True)
     if not matches: return
-    # Shared quota ledger is already used by the priority importer.
     query("INSERT OR IGNORE INTO catalog_import_budget(day_utc,rows_written) VALUES (?,0)",[DAY])
-    tracked=query("SELECT rows_written FROM catalog_import_budget WHERE day_utc=?",[DAY])[0]["rows_written"]
-    # Historical free-tier usage can be checked when this token has analytics permission.
-    try:
-        account=os.environ["CLOUDFLARE_ACCOUNT_ID"]
-        gql='query { viewer { accounts(filter:{accountTag:"'+account+'"}) { d1AnalyticsAdaptiveGroups(limit:10,filter:{date_geq:"'+DAY+'",date_leq:"'+DAY+'"}) { sum { rowsRead rowsWritten } } } } }'
-        metric=api("/graphql",{"query":gql})["data"]["viewer"]["accounts"][0]["d1AnalyticsAdaptiveGroups"]
-        start_reads=sum(x["sum"]["rowsRead"] for x in metric); start_writes=sum(x["sum"]["rowsWritten"] for x in metric)
-        print("Account usage at start:",start_reads,start_writes,flush=True)
-    except Exception as ex:
-        print("Analytics unavailable; shared ledger and conservative batch cap apply:",type(ex).__name__,flush=True)
-        start_reads=start_writes=0
     ids=fts_ids(set(matches))
     done=0
-    for offset in range(0,len(matches),BATCH):
-        if datetime.datetime.now(datetime.timezone.utc).date().isoformat()!=DAY: break
-        if tracked+used_writes+2500>MAX_WRITES or start_writes+used_writes+2500>50000 or start_reads+used_reads+100000>MAX_READS: break
+    pending=list(matches.items())
+    stop_reason='all confirmed matches processed'
+    for offset in range(0,len(pending),BATCH):
+        if datetime.datetime.now(datetime.timezone.utc).date().isoformat()!=DAY:
+            stop_reason='UTC date changed'; break
+        if max(tracked,start_writes)+used_writes+2500>MAX_WRITES:
+            stop_reason='80,000 write ceiling'; break
+        if used_reads+FINAL_READ_RESERVE>MAX_READS or start_reads+used_reads+FINAL_READ_RESERVE>ACCOUNT_READ_CEILING:
+            stop_reason='read safety ceiling'; break
         if offset%200==0:
-            if api(dbpath())["result"]["file_size"]>=450_000_000: break
-        batch=list(matches.items())[offset:offset+BATCH]
+            if api(dbpath())["result"]["file_size"]>=450_000_000:
+                stop_reason="storage safety ceiling"; break
+        batch=pending[offset:offset+BATCH]
         statements=[s for key,pairs in batch for s in repair_sql(key,pairs,ids.get(key,[]))]
         # Reserve before writing so crashes cannot silently reset the safety budget.
         reserve=2500
@@ -184,8 +213,9 @@ def apply():
         done+=len(batch)
         if actual>reserve: raise RuntimeError("Unexpectedly large write batch; stopped")
         if done%100==0: print("Processed",done,"measured writes",used_writes,"reads",used_reads,flush=True)
+    print("Stop reason:",stop_reason,flush=True)
     after=counts()
-    result={"before":before,"after":after,"processed_confirmed_works":done,"pending_at_start":len(matches),"read_rows_this_run":used_reads,"written_rows_this_run":used_writes}
+    result={"before":before,"after":after,"processed_confirmed_works":done,"pending_at_start":len(matches),"read_rows_this_run":used_reads,"written_rows_this_run":used_writes,"stop_reason":stop_reason}
     Path("author-repair-apply-report.json").write_text(json.dumps(result,indent=2))
     print(json.dumps(result),flush=True)
 

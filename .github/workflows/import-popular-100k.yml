@@ -1,14 +1,7 @@
 name: Import popular covered books into Cloudflare
 on:
-  schedule:
-    - cron: '17 6 * * *' # once daily, UTC
+  # Paused during the author repair; preserve the resume cursor.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/import-popular-100k.yml'
-      - 'cloudflare/catalog/scripts/prepare_priority_d1.py'
-      - 'cloudflare/catalog/scripts/import_with_budget.py'
 permissions:
   contents: read
   actions: read
@@ -17,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
+    if: ${{ false }} # paused by owner
     runs-on: ubuntu-latest
     timeout-minutes: 75
     defaults:

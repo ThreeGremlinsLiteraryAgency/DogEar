@@ -6,7 +6,7 @@ on:
       - '.github/workflows/bulk-author-repair.yml'
       - 'cloudflare/catalog/scripts/bulk_author_repair.py'
   schedule:
-    - cron: '35 3 * * *'
+    - cron: '20 0 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
             author-repair-report.json
           retention-days: 90
           if-no-files-found: error
-      - name: Apply confirmed author relationships within free-tier safety budget
+      - name: Apply confirmed author relationships within 80,000-write free-tier safety budget
         run: python3 cloudflare/catalog/scripts/bulk_author_repair.py apply
       - uses: actions/upload-artifact@v4
         if: always()

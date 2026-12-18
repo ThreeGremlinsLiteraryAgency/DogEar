@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   sample:
+    if: ${{ !inputs.execute_import }} # permit validation only while bulk repair owns writes
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
