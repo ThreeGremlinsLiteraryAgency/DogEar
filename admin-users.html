@@ -292,7 +292,6 @@ h1{
     50px
     minmax(0,1fr)
     130px
-    120px
     auto;
   gap:15px;
   align-items:center;
@@ -587,8 +586,7 @@ h1{
       auto;
   }
 
-  .status-col,
-  .verify-col{
+  .status-col{
     grid-column:2/3;
   }
 
@@ -616,8 +614,7 @@ h1{
       minmax(0,1fr);
   }
 
-  .status-col,
-  .verify-col{
+  .status-col{
     grid-column:2/3;
   }
 
@@ -728,7 +725,7 @@ h1{
 
       <div class="subtitle">
 
-        Review Paper Gremlin accounts, inspect verification,
+        Review Paper Gremlin accounts,
         and manage account access.
 
       </div>
@@ -783,28 +780,7 @@ h1{
           Suspended
         </option>
 
-        <option value="off">
-          Off
-        </option>
-
-      </select>
-
-
-      <select
-        class="select"
-        id="verificationFilter">
-
-        <option value="">
-          All Verification
-        </option>
-
-        <option value="verified">
-          Verified
-        </option>
-
-        <option value="unverified">
-          Unverified
-        </option>
+        
 
       </select>
 
@@ -945,17 +921,6 @@ h1{
 
 
         <div class="detail-label">
-          Verified
-        </div>
-
-        <div
-          class="detail-value"
-          id="detailVerified">
-          —
-        </div>
-
-
-        <div class="detail-label">
           Joined
         </div>
 
@@ -988,9 +953,7 @@ h1{
             Suspended
           </option>
 
-          <option value="off">
-            Off
-          </option>
+          
 
         </select>
 
@@ -1005,16 +968,6 @@ h1{
           type="button">
 
           Cancel
-
-        </button>
-
-
-        <button
-          class="btn secondary"
-          id="verificationBtn"
-          type="button">
-
-          Toggle Verification
 
         </button>
 
@@ -1176,21 +1129,13 @@ function memberAvatar(member){
 function memberStatus(member){
 
   return String(
-    member.status ||
-    "active"
+    member.account_status ||
+    "unknown"
   ).toLowerCase();
 
 }
 
 
-function memberVerified(member){
-
-  return (
-    member.verified === true ||
-    member.is_verified === true
-  );
-
-}
 
 
 /* =========================================================
@@ -1311,44 +1256,9 @@ async function loadProfile(){
 ========================================================= */
 
 async function verifyAdmin(){
-
-  try{
-
-    const {
-      data,
-      error
-    } =
-      await supabaseClient
-        .from("admin_users")
-        .select("user_id,active")
-        .eq(
-          "user_id",
-          currentUser.id
-        )
-        .maybeSingle();
-
-
-    if(error)
-      throw error;
-
-
-    return (
-      data &&
-      data.active !== false
-    );
-
-  }
-  catch(error){
-
-    console.warn(
-      "Admin lookup:",
-      error.message
-    );
-
-    return false;
-
-  }
-
+  const {data,error} = await supabaseClient.rpc("is_site_admin");
+  if(error) console.warn("Admin lookup:",error.message);
+  return !error && data === true;
 }
 
 
@@ -1377,27 +1287,20 @@ async function loadMembers(){
 
   try{
 
-    const {
-      data,
-      error
-    } =
-      await supabaseClient
+    const rows = [];
+    const pageSize = 500;
+    for(let offset = 0;; offset += pageSize){
+      const {data,error} = await supabaseClient
         .from("profiles")
-        .select("*")
-        .order(
-          "created_at",
-          {
-            ascending:false
-          }
-        );
-
-
-    if(error)
-      throw error;
-
-
-    members =
-      data || [];
+        .select("id,username,display_name,avatar_url,account_status,created_at")
+        .order("created_at",{ascending:false})
+        .order("id",{ascending:true})
+        .range(offset,offset + pageSize - 1);
+      if(error) throw error;
+      rows.push(...(data || []));
+      if(!data || data.length < pageSize) break;
+    }
+    members = rows;
 
   }
   catch(error){
@@ -1444,10 +1347,6 @@ function getFilteredMembers(){
       .value;
 
 
-  const verification =
-    $("verificationFilter")
-      .value;
-
 
   return members.filter(
     member => {
@@ -1456,24 +1355,6 @@ function getFilteredMembers(){
         status &&
         memberStatus(member) !==
           status
-      ){
-        return false;
-      }
-
-
-      if(
-        verification ===
-          "verified" &&
-        !memberVerified(member)
-      ){
-        return false;
-      }
-
-
-      if(
-        verification ===
-          "unverified" &&
-        memberVerified(member)
       ){
         return false;
       }
@@ -1528,11 +1409,6 @@ $("statusFilter")
   );
 
 
-$("verificationFilter")
-  .addEventListener(
-    "change",
-    renderMembers
-  );
 
 
 /* =========================================================
@@ -1540,6 +1416,12 @@ $("verificationFilter")
 ========================================================= */
 
 function updateSummary(){
+  if(memberLoadError){
+    $("totalSummary").textContent = "— Members";
+    $("pendingSummary").textContent = "— Pending";
+    $("suspendedSummary").textContent = "— Suspended";
+    return;
+  }
 
   const pending =
     members.filter(
@@ -1647,8 +1529,6 @@ function renderMembers(){
       memberStatus(member);
 
 
-    const verified =
-      memberVerified(member);
 
 
     const row =
@@ -1716,24 +1596,6 @@ function renderMembers(){
       </div>
 
 
-      <div class="verify-col">
-
-        <span
-          class="${
-            verified
-              ? "verified"
-              : "unverified"
-          }">
-
-          ${
-            verified
-              ? "Verified"
-              : "Unverified"
-          }
-
-        </span>
-
-      </div>
 
 
       <div class="actions">
@@ -1838,12 +1700,6 @@ function openMember(id){
     );
 
 
-  $("detailVerified").textContent =
-    memberVerified(
-      selectedMember
-    )
-      ? "Yes"
-      : "No";
 
 
   $("detailJoined").textContent =
@@ -1858,12 +1714,6 @@ function openMember(id){
     );
 
 
-  $("verificationBtn").textContent =
-    memberVerified(
-      selectedMember
-    )
-      ? "Remove Verification"
-      : "Verify Account";
 
 
   $("memberModal")
@@ -1973,41 +1823,6 @@ function replaceMember(
 
 
 /* =========================================================
-   ADMIN AUDIT LOGGING
-========================================================= */
-
-async function logAdminEvent({
-  event,
-  description=null,
-  severity="info",
-  target=null,
-  message=null,
-  metadata={}
-}){
-
-  const {
-    error
-  } =
-    await supabaseClient.rpc(
-      "log_admin_event",
-      {
-        p_event:event,
-        p_description:description,
-        p_severity:severity,
-        p_target:target,
-        p_message:message,
-        p_metadata:metadata
-      }
-    );
-
-
-  if(error)
-    throw error;
-
-}
-
-
-/* =========================================================
    SAVE STATUS
 ========================================================= */
 
@@ -2034,6 +1849,9 @@ $("saveStatusBtn")
           selectedMember
         );
 
+      if(newStatus === "active" && oldStatus === "pending" &&
+         !window.confirm("Approve this pending account?")) return;
+
 
       button.disabled =
         true;
@@ -2048,99 +1866,23 @@ $("saveStatusBtn")
 
       try{
 
-        const {
-          data,
-          error
-        } =
-          await supabaseClient
-            .from("profiles")
-            .update({
-              status:newStatus
-            })
-            .eq(
-              "id",
-              selectedMember.id
-            )
-            .select()
-            .single();
+        const {data,error} = await supabaseClient
+          .rpc("admin_set_member_account_status",{
+            target_user_id:selectedMember.id,
+            expected_status:oldStatus,
+            new_status:newStatus
+          });
 
+        if(error) throw error;
 
-        if(error)
-          throw error;
-
-
-        let auditWarning = "";
-
-
-        if(oldStatus !== newStatus){
-
-          try{
-
-            await logAdminEvent({
-              event:
-                "Member status changed",
-
-              description:
-                "An administrator changed a Paper Gremlin member account status.",
-
-              severity:
-                newStatus === "suspended"
-                  ? "warning"
-                  : "info",
-
-              target:
-                "Member: " +
-                selectedMember.id,
-
-              message:
-                "Account status changed from " +
-                oldStatus +
-                " to " +
-                newStatus +
-                ".",
-
-              metadata:{
-                member_id:
-                  selectedMember.id,
-
-                member_name:
-                  memberName(
-                    selectedMember
-                  ),
-
-                previous_status:
-                  oldStatus,
-
-                new_status:
-                  newStatus
-              }
-            });
-
-          }
-          catch(auditError){
-
-            console.error(
-              "Audit log error:",
-              auditError
-            );
-
-
-            auditWarning =
-              " The account was updated, but Paper Gremlin could not record the audit event.";
-
-          }
-
-        }
-
-
-        replaceMember(
-          data
-        );
+        const updatedMember = Array.isArray(data) ? data[0] : data;
+        if(!updatedMember || !updatedMember.id) throw new Error("No updated member was returned. Refresh members.");
+        replaceMember(updatedMember);
 
 
         $("detailStatus")
           .textContent =
-            memberStatus(data);
+            memberStatus(updatedMember);
 
 
         updateSummary();
@@ -2151,8 +1893,7 @@ $("saveStatusBtn")
         showModalMessage(
           oldStatus === newStatus
             ? "No account status change was needed."
-            : "Account status updated." +
-              auditWarning,
+            : "Account status updated.",
           "success"
         );
 
@@ -2179,271 +1920,6 @@ $("saveStatusBtn")
 
         button.textContent =
           "Save Status";
-
-      }
-
-    }
-  );
-
-
-/* =========================================================
-   UPDATE VERIFICATION
-
-   First tries profiles.verified.
-
-   If that field does not exist, Paper Gremlin automatically
-   tries profiles.is_verified.
-========================================================= */
-
-async function updateVerificationValue(
-  memberId,
-  newValue
-){
-
-  let result =
-    await supabaseClient
-      .from("profiles")
-      .update({
-        verified:newValue
-      })
-      .eq(
-        "id",
-        memberId
-      )
-      .select()
-      .single();
-
-
-  if(!result.error){
-
-    return result;
-
-  }
-
-
-  const message =
-    String(
-      result.error.message || ""
-    ).toLowerCase();
-
-
-  const missingVerifiedColumn =
-    result.error.code ===
-      "42703" ||
-    (
-      message.includes(
-        "verified"
-      ) &&
-      (
-        message.includes(
-          "column"
-        ) ||
-        message.includes(
-          "schema cache"
-        )
-      )
-    );
-
-
-  if(
-    !missingVerifiedColumn
-  ){
-
-    return result;
-
-  }
-
-
-  return await supabaseClient
-    .from("profiles")
-    .update({
-      is_verified:newValue
-    })
-    .eq(
-      "id",
-      memberId
-    )
-    .select()
-    .single();
-
-}
-
-
-/* =========================================================
-   VERIFICATION BUTTON
-========================================================= */
-
-$("verificationBtn")
-  .addEventListener(
-    "click",
-    async () => {
-
-      if(!selectedMember)
-        return;
-
-
-      const button =
-        $("verificationBtn");
-
-
-      const currentlyVerified =
-        memberVerified(
-          selectedMember
-        );
-
-
-      const newValue =
-        !currentlyVerified;
-
-
-      button.disabled =
-        true;
-
-
-      button.textContent =
-        "Saving...";
-
-
-      clearModalMessage();
-
-
-      try{
-
-        const {
-          data,
-          error
-        } =
-          await updateVerificationValue(
-            selectedMember.id,
-            newValue
-          );
-
-
-        if(error)
-          throw error;
-
-
-        let auditWarning = "";
-
-
-        try{
-
-          await logAdminEvent({
-            event:
-              newValue
-                ? "Member verified"
-                : "Member verification removed",
-
-            description:
-              newValue
-                ? "An administrator verified a Paper Gremlin member account."
-                : "An administrator removed verification from a Paper Gremlin member account.",
-
-            severity:
-              newValue
-                ? "success"
-                : "warning",
-
-            target:
-              "Member: " +
-              selectedMember.id,
-
-            message:
-              newValue
-                ? "Account verification granted."
-                : "Account verification removed.",
-
-            metadata:{
-              member_id:
-                selectedMember.id,
-
-              member_name:
-                memberName(
-                  selectedMember
-                ),
-
-              previous_verified:
-                currentlyVerified,
-
-              new_verified:
-                newValue
-            }
-          });
-
-        }
-        catch(auditError){
-
-          console.error(
-            "Audit log error:",
-            auditError
-          );
-
-
-          auditWarning =
-            " The verification change succeeded, but Paper Gremlin could not record the audit event.";
-
-        }
-
-
-        replaceMember(
-          data
-        );
-
-
-        $("detailVerified")
-          .textContent =
-            memberVerified(data)
-              ? "Yes"
-              : "No";
-
-
-        button.textContent =
-          memberVerified(data)
-            ? "Remove Verification"
-            : "Verify Account";
-
-
-        renderMembers();
-
-
-        showModalMessage(
-          (
-            memberVerified(data)
-              ? "Account verified."
-              : "Verification removed."
-          ) +
-          auditWarning,
-          "success"
-        );
-
-      }
-      catch(error){
-
-        console.error(
-          error
-        );
-
-
-        showModalMessage(
-          "Paper Gremlin couldn't change verification: " +
-          error.message,
-          "error"
-        );
-
-      }
-      finally{
-
-        button.disabled =
-          false;
-
-
-        button.textContent =
-          selectedMember &&
-          memberVerified(
-            selectedMember
-          )
-            ? "Remove Verification"
-            : "Verify Account";
 
       }
 
@@ -2536,6 +2012,9 @@ async function start(){
     }
 
 
+    if(new URLSearchParams(location.search).get("status") === "pending"){
+      $("statusFilter").value = "pending";
+    }
     await loadMembers();
 
   }
