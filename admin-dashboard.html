@@ -939,6 +939,12 @@ h1{
 
       </article>
 
+      <a class="stat clickable attention-stat" href="admin-users.html?status=pending">
+        <div class="stat-label">Pending Member Approvals</div>
+        <div class="stat-value" id="pendingMemberCount">—</div>
+        <div class="stat-note">New accounts awaiting approval</div>
+      </a>
+
       <a
         class="stat clickable attention-stat"
         href="admin-verification.html"
@@ -1717,6 +1723,9 @@ async function verifyAdmin(){
       throw error;
     }
 
+    const authorization = await supabaseClient.rpc("is_site_admin");
+    if(authorization.error || authorization.data !== true) return false;
+
     if(
       !data ||
       data.active !== true
@@ -2059,7 +2068,8 @@ async function loadStats(){
   const [
     members,
     clubs,
-    books
+    books,
+    pendingMembers
   ] =
     await Promise.all([
 
@@ -2073,9 +2083,12 @@ async function loadStats(){
 
       countTable(
         "books"
-      )
+      ),
+      countTable("profiles",[{column:"account_status",value:"pending"}])
 
     ]);
+
+  showCount($("pendingMemberCount"),pendingMembers);
 
   showCount(
     $("memberCount"),
