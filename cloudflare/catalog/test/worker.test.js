@@ -63,3 +63,11 @@ test("allows CORS preflight from the website", async () => {
   assert.equal(response.status, 204);
   assert.equal(response.headers.get("access-control-allow-origin"), env.ALLOWED_ORIGIN);
 });
+
+test("allows the Cloudflare-hosted website origin and preflight", async () => {
+  const origin = "https://paper-gremlin.threegremlinsliteraryagency.workers.dev";
+  for (const method of ["GET", "OPTIONS"]) {
+    const response = await worker.fetch(request("/health", {method, headers:{Origin:origin}}), env);
+    assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  }
+});
