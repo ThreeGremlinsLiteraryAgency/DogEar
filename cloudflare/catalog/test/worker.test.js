@@ -71,3 +71,21 @@ test("allows the Cloudflare-hosted website origin and preflight", async () => {
     assert.equal(response.headers.get("access-control-allow-origin"), origin);
   }
 });
+
+test("permanent PG number resolves a native catalog work using a bound value", async () => {
+  const native = {work_key:"PG-11111111-1111-4111-8111-111111111111",pg_number:92558,title:"Sample submission",subjects_json:"[]",author_names_json:'["Example, Author"]'};
+  const mock = {ALLOWED_ORIGIN:env.ALLOWED_ORIGIN,CATALOG_DB:{prepare(sql){
+    assert.match(sql,/WHERE w\.pg_number=\?/);
+    return {bind(value){assert.equal(value,92558);return {async first(){return native;}};}};
+  }}};
+  const response=await worker.fetch(request("/pg/92558"),mock);
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{work_key:native.work_key,pg_number:92558,title:native.title,author_names:["Example, Author"],subjects:[]});
+});
+test("PG number lookup rejects invalid numbers and handles missing records", async () => {
+  for (const value of ["0","-1","1.5","abc","1%20OR%201=1","0001","99999999999999999"]) {
+    assert.equal((await worker.fetch(request("/pg/"+value),env)).status,400);
+  }
+  const missing={CATALOG_DB:{prepare(){return{bind(){return{async first(){return null;}};}};}}};
+  assert.equal((await worker.fetch(request("/pg/123"),missing)).status,404);
+});
