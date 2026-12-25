@@ -1,5 +1,5 @@
 const json=(value,status=200,origin="")=>new Response(JSON.stringify(value),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=120","access-control-allow-origin":origin,"vary":"Origin"}});
-function cors(request,env){const origin=request.headers.get("Origin")||"";return origin===env.ALLOWED_ORIGIN?origin:"";}
+function cors(request,env){const origin=request.headers.get("Origin")||"";return origin===env.ALLOWED_ORIGIN||origin==="https://paper-gremlin.threegremlinsliteraryagency.workers.dev"?origin:"";}
 function cleanQuery(q){return String(q||"").normalize("NFKC").trim().slice(0,120);}
 export default {
   async fetch(request,env){
