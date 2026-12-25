@@ -21,6 +21,19 @@ export default {
         const result=await stmt.bind(terms,limit,offset).all();
         return json({books:(result.results||[]).map(r=>({...r,author_names:r.author_names?r.author_names.split(", "):[],subjects:JSON.parse(r.subjects_json||"[]"),subjects_json:undefined})),limit,offset},200,origin);
       }
+      // Permanent PG numbers are independent of source-specific work keys.
+      if(url.pathname.startsWith("/pg/")){
+        const value=url.pathname.slice(4);
+        if(!/^[1-9][0-9]{0,14}$/.test(value))return json({error:"Invalid PG number"},400,origin);
+        const pgNumber=Number(value);
+        if(!Number.isSafeInteger(pgNumber))return json({error:"Invalid PG number"},400,origin);
+        const row=await env.CATALOG_DB.prepare(
+          `SELECT w.work_key,w.pg_number,w.title,w.subtitle,w.first_publish_year,w.cover_url,w.subjects_json,
+          (SELECT json_group_array(a.name) FROM work_authors wa JOIN authors a ON a.author_key=wa.author_key WHERE wa.work_key=w.work_key) AS author_names_json
+          FROM works w WHERE w.pg_number=?`).bind(pgNumber).first();
+        if(!row)return json({error:"Not found"},404,origin);
+        return json({...row,author_names:JSON.parse(row.author_names_json||"[]"),author_names_json:undefined,subjects:JSON.parse(row.subjects_json||"[]"),subjects_json:undefined},200,origin);
+      }
       if(url.pathname.startsWith("/works/")){
         const key=decodeURIComponent(url.pathname.slice(7));
         if(!/^OL\d+W$/.test(key))return json({error:"Invalid work ID"},400,origin);
