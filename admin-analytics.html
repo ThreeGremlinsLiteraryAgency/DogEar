@@ -20,6 +20,7 @@ select{font:inherit;padding:8px 12px;border:1px solid #9b8154;border-radius:7px;
 .controls{align-items:stretch}.dataset{display:grid;align-content:start;gap:10px;min-width:0;flex:1 1 235px;border:1px solid #594b31;border-radius:8px;padding:12px}.dataset legend label{display:flex;align-items:center;gap:6px}.presets{display:flex;flex-wrap:wrap;gap:8px}.controls>.presets{flex-basis:100%}.report-section{margin-top:24px}.report-section h2{break-after:avoid}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="assets/paper-gremlin-header.css?v=20261225">
 </head>
 <body>
 <main>
@@ -212,5 +213,6 @@ form.querySelectorAll("[data-days]").forEach(button=>button.onclick=()=>{fields.
  }catch(error){get("status").textContent="Unable to check administrator access.";}
 })();
 </script>
+<script src="assets/paper-gremlin-nav.js?v=20261225"></script>
 </body>
 </html>
