@@ -20,6 +20,8 @@ jobs:
           node-version: '22'
       - name: Catalog unit tests (mock database)
         run: node --test cloudflare/catalog/test/worker.test.js
+      - name: DogEar identity and layout tests (mock data)
+        run: node --test cloudflare/site/test/dogears.test.mjs
       - name: Build isolated test site
         run: node scripts/prepare-paper-gremlin-test.mjs
       - uses: actions/upload-artifact@v4

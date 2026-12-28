@@ -1172,6 +1172,9 @@ h1{
 .book-hero-heading,.book-hero-body { grid-column:2; min-width:0; }
 #bookTitle { font-size:clamp(28px,4.6vw,60px) !important; line-height:1.06 !important; overflow-wrap:break-word; }
 .book-hero-heading .author { margin-top:8px; }
+.book-hero-heading .book-primary-actions { margin-top:16px; }
+.book-primary-actions .btn { min-height:44px; }
+.book-primary-actions [aria-disabled="true"] { pointer-events:none; opacity:.55; }
 #bookPurchase { margin-top:12px; }
 #bookPurchase .btn { min-height:44px; padding:9px 14px; font-size:11px; }
 #bookPurchaseDisclosure { margin:7px 0 0; line-height:1.4; color:#bdb29c; }
@@ -1194,6 +1197,7 @@ h1{
 <link rel="stylesheet" href="assets/reader-covers.css?v=cover-names">
 <script src="assets/reader-covers.js?v=cover-names"></script>
 <script src="assets/missing-book.js?v=cover-picker"></script>
+<script src="assets/dogear-context.js?v=20261228"></script>
 <link rel="stylesheet" href="assets/paper-gremlin-header.css?v=20261225">
 </head>
 
@@ -1261,6 +1265,22 @@ h1{
         —
       </div>
 
+      <div class="actions book-primary-actions">
+
+        <button
+          class="btn secondary"
+          id="saveBookBtn"
+          type="button"
+        >
+          Save Book
+        </button>
+
+        <button class="btn primary" id="addDogEarBtn" type="button" disabled>Add DogEar</button>
+        <a class="btn secondary" id="viewDogEarsBtn" href="dogears.html" aria-disabled="true">View My DogEars</a>
+      </div>
+
+      <div class="message" id="heroMessage" role="status"></div>
+
       <div id="bookPurchase" hidden>
         <a class="btn primary" id="bookshopBtn" target="_blank" rel="noopener sponsored">Buy this book</a>
         <p class="disclosure" id="bookPurchaseDisclosure" hidden>
@@ -1302,18 +1322,6 @@ h1{
       </div>
 
       <div class="actions">
-
-        <button
-          class="btn secondary"
-          id="saveBookBtn"
-          type="button"
-        >
-          Save Book
-        </button>
-
-        <button class="btn primary" id="addDogEarBtn" type="button">Add DogEar</button>
-        <a class="btn secondary" id="viewDogEarsBtn" href="dogears.html">View DogEars</a>
-
         <a
           class="btn secondary"
           id="googleBooksBtn"
@@ -1324,10 +1332,7 @@ h1{
         >
           Google Books
         </a>
-
       </div>
-
-      <div class="message" id="heroMessage"></div>
 
     </div>
 
@@ -1652,7 +1657,7 @@ h1{
   </section>
 
 </main>
-<div id="dogearModal" hidden style="position:fixed;inset:0;z-index:90;background:#000c;padding:20px;place-items:center;overflow:auto"><div class="card" style="width:min(620px,96vw);padding:24px;margin:auto"><button class="btn secondary" id="dogearClose" type="button" style="float:right">×</button><div class="eyebrow">Fold the corner</div><h2 style="font-size:30px;font-weight:400">Add DogEar</h2><div class="detail-grid"><label class="detail-label">Chapter</label><input id="dogearChapter" maxlength="160"><label class="detail-label">Section</label><input id="dogearSection" maxlength="160"><label class="detail-label">Progress %</label><input id="dogearProgress" type="number" min="0" max="100" step=".1"><label class="detail-label">Text anchor</label><input id="dogearAnchor" maxlength="500" placeholder="A short phrase near your place"><label class="detail-label">Note</label><textarea id="dogearNote" class="review-textarea" maxlength="4000" placeholder="Your thought here. URLs are not allowed."></textarea><label class="detail-label">Visibility</label><select id="dogearVisibility"><option value="private">Private</option><option value="club">Share with club</option></select><label class="detail-label" id="dogearClubLabel" hidden>Club</label><select id="dogearClub" hidden></select></div><div class="message" id="dogearMessage"></div><div class="actions"><button class="btn primary" id="dogearSave" type="button">Save DogEar</button><button class="btn secondary" id="dogearCancel" type="button">Cancel</button></div></div></div>
+<div id="dogearModal" hidden style="position:fixed;inset:0;z-index:90;background:#000c;padding:20px;place-items:center;overflow:auto"><div class="card" style="width:min(620px,96vw);padding:24px;margin:auto"><button class="btn secondary" id="dogearClose" type="button" style="float:right">×</button><div class="eyebrow">Fold the corner</div><h2 style="font-size:30px;font-weight:400">Add DogEar</h2><div class="detail-grid"><label class="detail-label">Chapter</label><input id="dogearChapter" maxlength="160"><label class="detail-label">Section</label><input id="dogearSection" maxlength="160"><label class="detail-label">Progress %</label><input id="dogearProgress" type="number" min="0" max="100" step=".1"><label class="detail-label">Text anchor</label><input id="dogearAnchor" maxlength="500" placeholder="A short phrase near your place"><label class="detail-label">Note</label><textarea id="dogearNote" class="review-textarea" maxlength="4000" placeholder="Your thought here. URLs are not allowed."></textarea><label class="detail-label">Visibility</label><select id="dogearVisibility"><option value="private">Private</option><option value="club">Share with club</option></select><label class="detail-label" id="dogearClubLabel" hidden>Club</label><select id="dogearClub" hidden></select></div><div class="message" id="dogearMessage" role="status"></div><div class="actions"><button class="btn primary" id="dogearSave" type="button">Save DogEar</button><button class="btn secondary" id="dogearCancel" type="button">Cancel</button></div></div></div>
 
 <script src="assets/bookshop.js?v=exact-edition"></script>
 <script>
@@ -2480,6 +2485,7 @@ function replaceWithLocalBookUrl(
     "",
     nextUrl
   );
+  updateDogEarActions();
 }
 
 async function loadBook(){
@@ -2534,6 +2540,8 @@ function renderBook(){
 
   const book =
     currentBook;
+
+  updateDogEarActions();
 
   const authorText =
     book.authors?.length
@@ -3848,6 +3856,7 @@ async function deleteReview(){
 
   $("saveBookBtn").disabled =
     true;
+  updateDogEarActions();
 
   $("googleBooksBtn").hidden =
     true;
@@ -4017,18 +4026,85 @@ supabaseClient.auth.onAuthStateChange(
   }
 );
 
+function updateDogEarActions(){
+  const identity={bookId:currentBookId,workKey:currentBook?.workKey,title:currentBook?.title};
+  const link=$("viewDogEarsBtn"), add=$("addDogEarBtn");
+  const available=!!currentBook;
+  link.href=PGDogEarContext.dogearsHref(identity);
+  link.setAttribute("aria-disabled",String(!available));
+  add.disabled=!available;
+}
+
 async function resolveCurrentWorkId(){
-  if(currentBookId){const {data}=await supabaseClient.from("books").select("catalog_work_id").eq("id",currentBookId).maybeSingle();if(data?.catalog_work_id)return data.catalog_work_id;}
-  const wk=String(currentBook?.workKey||"").replace(/^\/works\//,"");if(!wk)return null;const {data}=await supabaseClient.from("book_catalog_works").select("id").in("source_work_key",[wk,"/works/"+wk]).limit(1).maybeSingle();return data?.id||null;
+  if(currentBookId){
+    const {data}=await supabaseClient.from("books").select("catalog_work_id").eq("id",currentBookId).maybeSingle();
+    if(data?.catalog_work_id)return data.catalog_work_id;
+  }
+  const wk=PGDogEarContext.workKey(currentBook?.workKey);
+  if(!wk)return null;
+  const {data}=await supabaseClient.from("book_catalog_works").select("id").in("source_work_key",[wk,"/works/"+wk]).limit(1).maybeSingle();
+  return data?.id||null;
 }
+
 async function openDogEarModal(){
-  if(!currentUser){window.location.href="auth.html";return}if(!currentBookId){try{await ensureLocalBook()}catch(e){$("heroMessage").textContent="Save this book before adding a DogEar.";return}}
-  const {data:members}=await supabaseClient.from("club_members").select("club_id,clubs(id,name)").eq("user_id",currentUser.id).eq("membership_status","active").is("banned_at",null);const clubs=(members||[]).map(x=>x.clubs).filter(Boolean);$("dogearClub").innerHTML=clubs.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");$("dogearModal").hidden=false;$("dogearModal").style.display="grid";
+  if(!currentBook)return;
+  if(!currentUser){
+    try { const {data}=await supabaseClient.auth.getSession();currentUser=data?.session?.user||null; } catch(e){}
+    if(!currentUser){window.location.href="auth.html#login";return}
+  }
+  for(const id of ["dogearChapter","dogearSection","dogearProgress","dogearAnchor","dogearNote"])$(id).value="";
+  $("dogearVisibility").value="private";
+  $("dogearClub").hidden=true;
+  $("dogearClubLabel").hidden=true;
+  $("dogearMessage").textContent="";
+  $("dogearClub").innerHTML="";
+  $("dogearModal").hidden=false;
+  $("dogearModal").style.display="grid";
+  $("dogearChapter").focus();
+  // Load memberships without delaying the private-note form.
+  try {
+    const {data:members,error}=await supabaseClient.from("club_members").select("club_id,clubs(id,name)").eq("user_id",currentUser.id).eq("membership_status","active").is("banned_at",null);
+    if(error)throw error;
+    const clubs=(members||[]).map(x=>x.clubs).filter(Boolean);
+    $("dogearClub").innerHTML='<option value="">Choose a club…</option>'+clubs.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("");
+  }catch(e){
+    $("dogearClub").innerHTML='<option value="">Club list unavailable</option>';
+  }
 }
-function closeDogEarModal(){$("dogearModal").hidden=true;$("dogearModal").style.display="none";$("dogearMessage").textContent=""}
+function closeDogEarModal(){
+  $("dogearModal").hidden=true;$("dogearModal").style.display="none";$("dogearMessage").textContent="";
+  $("addDogEarBtn").focus();
+}
 async function saveInlineDogEar(){
- const note=$("dogearNote").value.trim(),anchor=$("dogearAnchor").value.trim();if(/(https?:\/\/|www\.|[a-z0-9][a-z0-9.-]*\.(com|net|org|io|co|us|uk|ca|edu|gov)(\/|\s|$))/i.test(note+" "+anchor)){$("dogearMessage").textContent="DogEars cannot contain URLs.";return}
- const vis=$("dogearVisibility").value,club=vis==="club"?Number($("dogearClub").value)||null:null;if(vis==="club"&&!club){$("dogearMessage").textContent="Choose a club first.";return}const workId=await resolveCurrentWorkId();const row={user_id:currentUser.id,book_id:currentBookId,work_id:workId,chapter_label:$("dogearChapter").value.trim()||null,section_label:$("dogearSection").value.trim()||null,progress_percent:$("dogearProgress").value===""?null:Number($("dogearProgress").value),anchor_text:anchor||null,note_text:note||null,visibility:vis,club_id:club};const {error}=await supabaseClient.from("dogears").insert(row);if(error){$("dogearMessage").textContent=error.message;return}$("heroMessage").textContent="DogEar saved.";$("heroMessage").className="message success";closeDogEarModal();
+  if(!currentUser||!currentBook)return;
+  const note=$("dogearNote").value.trim(),anchor=$("dogearAnchor").value.trim();
+  if(/(https?:\/\/|www\.|[a-z0-9][a-z0-9.-]*\.(com|net|org|io|co|us|uk|ca|edu|gov)(\/|\s|$))/i.test(note+" "+anchor)){
+    $("dogearMessage").textContent="DogEars cannot contain URLs.";return;
+  }
+  const chapter=$("dogearChapter").value.trim(), section=$("dogearSection").value.trim();
+  const rawProgress=$("dogearProgress").value, progress=rawProgress===""?null:Number(rawProgress);
+  if(progress!==null&&(!Number.isFinite(progress)||progress<0||progress>100)){
+    $("dogearMessage").textContent="Progress must be between 0 and 100.";return;
+  }
+  if(!chapter&&!section&&progress===null&&!anchor&&!note){
+    $("dogearMessage").textContent="Add a reading place or a note first.";return;
+  }
+  const vis=$("dogearVisibility").value,club=vis==="club"?Number($("dogearClub").value)||null:null;
+  if(vis==="club"&&!club){$("dogearMessage").textContent="Choose a club first.";return}
+  const btn=$("dogearSave");
+  if(btn.disabled)return;
+  btn.disabled=true;$("dogearMessage").textContent="Saving…";
+  try{
+    await ensureLocalBook();
+    const workId=await resolveCurrentWorkId();
+    const row={user_id:currentUser.id,book_id:currentBookId,work_id:workId,chapter_label:chapter||null,section_label:section||null,progress_percent:progress,anchor_text:anchor||null,note_text:note||null,visibility:vis,club_id:club};
+    const {error}=await supabaseClient.from("dogears").insert(row);
+    if(error)throw error;
+    setMessage("heroMessage","DogEar saved.","success");
+    updateDogEarActions();
+    closeDogEarModal();
+  }catch(error){$("dogearMessage").textContent=error.message||"Could not save this DogEar. Please try again.";}
+  finally{btn.disabled=false;}
 }
 
 async function initialize(){
@@ -4056,6 +4132,10 @@ async function initialize(){
 
     // Then restore the real Supabase session for saves, ratings, and reviews.
     await loadSession();
+    if(location.hash==="#add-dogear" && currentUser) {
+      history.replaceState({}, "", location.pathname+location.search);
+      void openDogEarModal();
+    }
 
     await Promise.allSettled([
       loadSavedState(),
@@ -4071,7 +4151,7 @@ async function initialize(){
   }
 }
 
-$("addDogEarBtn").addEventListener("click",openDogEarModal);$("dogearClose").addEventListener("click",closeDogEarModal);$("dogearCancel").addEventListener("click",closeDogEarModal);$("dogearSave").addEventListener("click",saveInlineDogEar);$("dogearVisibility").addEventListener("change",()=>{const show=$("dogearVisibility").value==="club";$("dogearClub").hidden=!show;$("dogearClubLabel").hidden=!show});
+$("viewDogEarsBtn").addEventListener("click",event=>{if(!currentBook)event.preventDefault()});$("addDogEarBtn").addEventListener("click",openDogEarModal);$("dogearClose").addEventListener("click",closeDogEarModal);$("dogearCancel").addEventListener("click",closeDogEarModal);$("dogearSave").addEventListener("click",saveInlineDogEar);$("dogearVisibility").addEventListener("change",()=>{const show=$("dogearVisibility").value==="club";$("dogearClub").hidden=!show;$("dogearClubLabel").hidden=!show});
 initialize();
 
 </script>
