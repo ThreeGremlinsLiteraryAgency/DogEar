@@ -924,7 +924,7 @@ h1{
       <article class="stat">
 
         <div class="stat-label">
-          Books
+          Legacy Book Records
         </div>
 
         <div
@@ -935,9 +935,15 @@ h1{
         </div>
 
         <div class="stat-note">
-          Books in Paper Gremlin's catalog
+          Book records in the original app database
         </div>
 
+      </article>
+
+      <article class="stat">
+        <div class="stat-label">User-Made Books</div>
+        <div class="stat-value" id="userMadeBookCount">—</div>
+        <div class="stat-note">Books submitted by users, including pending verification</div>
       </article>
 
       <a class="stat clickable attention-stat" href="admin-users.html?status=pending">
@@ -1810,11 +1816,9 @@ async function countTable(
       of filters
     ){
 
-      query =
-        query.eq(
-          filter.column,
-          filter.value
-        );
+      query = filter.operator === "not_null"
+        ? query.not(filter.column, "is", null)
+        : query.eq(filter.column, filter.value);
 
     }
 
@@ -2070,6 +2074,7 @@ async function loadStats(){
     members,
     clubs,
     books,
+    userMadeBooks,
     pendingMembers
   ] =
     await Promise.all([
@@ -2085,6 +2090,7 @@ async function loadStats(){
       countTable(
         "books"
       ),
+      countTable("books",[{column:"submitted_by",operator:"not_null"}]),
       countTable("profiles",[{column:"account_status",value:"pending"}])
 
     ]);
@@ -2105,6 +2111,7 @@ async function loadStats(){
     $("bookCount"),
     books
   );
+  showCount($("userMadeBookCount"),userMadeBooks);
 
 }
 

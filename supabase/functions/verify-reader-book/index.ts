@@ -30,20 +30,29 @@ Deno.serve(async (request) => {
       .eq("id", id).eq("submitted_by", user.id)
       .eq("verification_status", "needs_verification").maybeSingle();
     if (!book) return reply(false);
-    const isbn = /^97[89]\d{10}$/.test(book.isbn_13) ? book.isbn_13 : "";
-    const query = new URLSearchParams({
-      limit: "15", fields: "key,title,author_name,isbn,first_publish_year,cover_i",
-    });
-    if (isbn) query.set("isbn", isbn);
-    else {
-      query.set("title", book.title);
-      query.set("author", book.authors[0]);
+    const isbn = /^97[89]\d{10}$/.test(book.isbn_13) ? book.isbn_13 : /^\d{9}[\dX]$/.test(book.isbn_10) ? book.isbn_10 : "";
+    const base = "https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev";
+    const get = async (path: string) => {
+      const res = await fetch(base + path, {signal: AbortSignal.timeout(7000)});
+      if (res.status === 404) return null;
+      if (!res.ok) throw Error("Local catalog temporarily unavailable");
+      return res.json();
+    };
+    if (!book.authors?.[0]) return reply(false);
+    let rows = [];
+    if (isbn) {
+      const ed = await get("/ol-compat/isbn/" + isbn + ".json");
+      const key = ed?.works?.[0]?.key?.split("/").pop();
+      if (key) { const row = await get("/works/" + key); if (row) rows = [row]; }
+    } else {
+      const out = await get("/search?" + new URLSearchParams({q:book.title+" "+book.authors[0],limit:"15"}));
+      rows = out?.books || [];
     }
-    const response = await fetch("https://openlibrary.org/search.json?" + query, {
-      signal: AbortSignal.timeout(7000),
-    });
-    if (!response.ok) return reply(false);
-    const { docs } = await response.json();
+    const docs = rows.map((row: any) => ({
+      key: "/works/" + row.work_key, title: row.title, author_name: row.author_names,
+      isbn: row.isbn, first_publish_year: row.first_publish_year,
+      cover_i: Number(String(row.cover_url || "").match(/\/b\/id\/(\d+)-/)?.[1]) || null
+    }));
     const matches = (docs || []).filter((doc) =>
       /^\/works\/OL\d+W$/.test(doc.key) &&
       identity(doc.title || "") === identity(book.title) &&
