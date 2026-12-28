@@ -77,3 +77,49 @@ test("a direct book link resolves the exact book even outside the initial dropdo
   assert.equal(resolved.catalogId,selected.catalog_work_id);assert.deepEqual(rows,[["id",92557]]);
   assert.equal(vm.runInContext("books[0].id",c),92557);
 });
+function pickerHarness(fetch, mock, search=""){
+  const source=dogSource.match(/<script>\s*(const S=[\s\S]*?)<\/script>/)[1].replace(/;init\(\);\s*$/,";");
+  const nodes=new Map(),saveButton={disabled:false},$=id=>{
+    if(!nodes.has(id))nodes.set(id,{value:"",hidden:false,disabled:false,style:{},innerHTML:"",textContent:"",classList:{add(){},remove(){}},focus(){},reset(){},querySelector:()=>saveButton});
+    return nodes.get(id)
+  };
+  const ctx=vm.createContext({PGDogEarContext:context(),location:{search},history:{replaceState(){}},supabase:{createClient:()=>mock},document:{getElementById:$,querySelectorAll:()=>[]},URLSearchParams,AbortSignal,fetch});
+  vm.runInContext(source,ctx);
+  vm.runInContext('user={id:"reader"};load=async()=>{}',ctx);
+  $("visibility").value="private";
+  return {ctx,$};
+}
+test("Add DogEar searches the internal catalog without navigating or writing until Save",async()=>{
+  const requests=[],writes=[],id="11111111-2222-3333-4444-555555555555";
+  const work={work_key:"OL77W",title:"The Book",author_names:["An Author"],isbn:["9781234567897"],first_publish_year:1990};
+  const mock={from(table){
+    if(table==="books")return {select(){return this},eq(col,val){this.col=col;this.val=val;return this},limit(){return this},async maybeSingle(){return {data:this.col==="id"?{id:811,title:work.title,google_books_id:"OL-OL77W",catalog_work_id:id}:null}}};
+    if(table==="dogears")return {insert:async row=>{writes.push(["note",row]);return {error:null}}};
+    throw Error("Unexpected table "+table)
+  },async rpc(name,args){writes.push([name,args]);return {data:811}}};
+  const {ctx,$}=pickerHarness(async url=>{requests.push(url);return {ok:true,json:async()=>url.includes("/search?")?{books:[work]}:work}},mock);
+  vm.runInContext('scope={bookId:"10",workKey:"OL10W",title:"Current",explicit:false};books=[{id:10,title:"Current",google_books_id:"OL-OL10W"}]',ctx);
+  ctx.openForm();
+  assert.equal($("book").disabled,false);
+  assert.equal($("catalogPicker").hidden,false);
+  assert.equal($("book").value,"10");
+  $("catalogQuery").value="The Book";await ctx.searchCatalog();
+  assert.match(requests[0],/^https:\/\/paper-gremlin-catalog\.threegremlinsliteraryagency\.workers\.dev\/search\?q=The\+Book&limit=20$/);
+  assert.equal($("book").value,"catalog:OL77W");assert.equal(writes.length,0);
+  await ctx.save({preventDefault(){}});assert.equal(writes.length,0);
+  $("note").value="My note";await ctx.save({preventDefault(){}});
+  assert.equal(writes.length,2);assert.equal(writes[0][0],"get_or_create_book");assert.equal(writes[0][1].new_google_books_id,"OL-OL77W");
+  assert.equal(writes[1][1].book_id,811);assert.equal(writes[1][1].work_id,id);
+  assert.equal(writes[1][1].note_text,"My note");
+  assert.equal(vm.runInContext("scope",ctx),null);
+});
+test("A catalog-only scoped book opens the DogEars form directly and stays locked to that work",()=>{
+  const {ctx,$}=pickerHarness(()=>{throw Error("Opening must not fetch")},{});
+  vm.runInContext('scope={bookId:"",workKey:"OL432W",title:"Catalog title",explicit:true}',ctx);
+  ctx.openForm();assert.equal($("book").value,"catalog:OL432W");assert.equal($("book").disabled,true);assert.equal($("catalogPicker").hidden,true);
+});
+test("foreground panel gradients are opaque while the campfire art is unchanged",()=>{
+  const css=file("assets/paper-gremlin-app.css");
+  assert.match(css,/linear-gradient\(145deg,rgb\(7,24,21\),rgb\(4,16,15\)\)/);
+  assert.match(css,/\.search-panel,\.stat,\.reading-context,\.empty,\.empty-state\)\{background-color:#071812!important\}/);
+});
