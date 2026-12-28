@@ -48,7 +48,7 @@ function initializeAdminBookCovers(client, refreshBooks) {
       }
     }
     if (book.key) {
-      const stem = "https://openlibrary.org/works/" + book.key;
+      const stem = "https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/works/" + book.key;
       const sources = await Promise.allSettled([
         getJson(stem + ".json"),
         getJson(stem + "/editions.json?limit=50")

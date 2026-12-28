@@ -2023,7 +2023,7 @@ async function loadBookByWorkKey(workKey, requestedIsbn = ""){
 
     if(workKey){
       const response = await fetch(
-        "https://openlibrary.org/works/" +
+        "https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/works/" +
         encodeURIComponent(workKey) +
         ".json"
       );
@@ -2044,7 +2044,7 @@ async function loadBookByWorkKey(workKey, requestedIsbn = ""){
         if(!currentBook.description){
           try{
             const editionsResponse = await fetch(
-              "https://openlibrary.org/works/" +
+              "https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/works/" +
               encodeURIComponent(workKey) +
               "/editions.json?limit=20"
             );
