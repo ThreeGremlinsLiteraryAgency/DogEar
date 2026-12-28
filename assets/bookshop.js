@@ -49,7 +49,7 @@ async function paperGremlinLookupIsbnEdition(input) {
   const sum = Array.from(isbn).reduce((total,digit,i)=>total+Number(digit)*(i%2?3:1),0);
   if (sum%10) return null;
   try {
-    const response = await fetch("https://openlibrary.org/isbn/"+isbn+".json",{
+    const response = await fetch("https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/isbn/"+isbn+".json",{
       signal:AbortSignal.timeout(4500)
     });
     if (!response.ok) return null;

@@ -1866,7 +1866,7 @@ async function findAuthors(query, sequence) {
   const controller = new AbortController();
   authorSearch = controller;
   try {
-    const data = await quickCatalogFetch("https://openlibrary.org/search/authors.json?q=" +
+    const data = await quickCatalogFetch("https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/search/authors.json?q=" +
       encodeURIComponent(query) + "&limit=20",5000,controller.signal);
     if (sequence !== searchSequence) return;
     authorResults = (data.docs || []).map(author => ({ name:author.name, work:author.top_work, id:author.key }));
@@ -1987,7 +1987,7 @@ async function openAuthor(author) {
     const params = new URLSearchParams({
       q:"author_key:" + id, fields:"key,title,author_key,cover_i", limit:"40",
     });
-    const data = await quickCatalogFetch("https://openlibrary.org/search.json?" + params,
+    const data = await quickCatalogFetch("https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev/ol-compat/search.json?" + params,
       6500,controller.signal);
     if (selectedAuthor !== author || controller.signal.aborted) return;
     bibliography = (data.docs || []).filter(work =>
