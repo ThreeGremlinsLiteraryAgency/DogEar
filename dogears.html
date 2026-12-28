@@ -1,15 +1,17 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogEars · Paper Gremlin</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><style>
 :root{--bg:#07110e;--panel:#0c1814;--cream:#f1e7cf;--gold:#d8aa5a;--muted:#a99e89;--line:rgba(216,170,90,.2)}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#13251d,#07110e 45%);color:var(--cream);font-family:Georgia,serif;min-height:100vh}.top{height:88px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 5vw;gap:28px}.brand{color:var(--cream);text-decoration:none;font-weight:700}.mark{display:inline-grid;place-items:center;width:39px;height:39px;border:1px solid var(--gold);border-radius:50%;margin-right:12px;color:var(--gold)}nav{margin-left:auto;display:flex;gap:22px}nav a{color:#d9cfba;text-decoration:none;font:700 11px Arial;letter-spacing:.1em;text-transform:uppercase}main{width:min(1100px,92vw);margin:48px auto 90px}.kicker{font:700 10px Arial;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}h1{font-size:clamp(44px,6vw,72px);font-weight:400;margin:8px 0}.sub{color:var(--muted);font-size:17px;line-height:1.6}.reading-context{display:none;margin:22px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:11px;background:rgba(216,170,90,.06);color:var(--muted);font-size:14px}.reading-context.show{display:block}.reading-context strong{color:var(--gold)}.reading-context a{color:var(--gold);margin-left:8px}
-.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:28px 0}.toolbar button,.btn{border:1px solid var(--line);background:#102019;color:var(--cream);padding:10px 14px;border-radius:8px;cursor:pointer}.toolbar .active{background:var(--gold);color:#17130e}.grid{display:grid;gap:14px}.card{border:1px solid var(--line);background:rgba(12,24,20,.82);padding:20px;border-radius:15px}.meta{color:var(--gold);font:700 10px Arial;letter-spacing:.1em;text-transform:uppercase}.card h2{margin:7px 0;font-size:22px;font-weight:400}.note{white-space:pre-wrap;line-height:1.55}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.danger{color:#e7b0aa}.empty{border:1px dashed var(--line);padding:45px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:10}.modal.show{display:grid}.box{width:min(620px,96vw);max-height:88vh;overflow:auto;background:#0c1814;border:1px solid var(--line);padding:25px;border-radius:15px}label{display:block;color:var(--gold);font:700 10px Arial;letter-spacing:.1em;text-transform:uppercase;margin:15px 0 6px}input,textarea,select{width:100%;padding:11px;background:#07110e;border:1px solid var(--line);color:var(--cream);border-radius:7px}textarea{min-height:110px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.error{color:#e7b0aa;margin-top:10px}@media(max-width:760px){nav{display:none}.row{grid-template-columns:1fr}}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:28px 0}.toolbar button,.btn{border:1px solid var(--line);background:#102019;color:var(--cream);padding:10px 14px;border-radius:8px;cursor:pointer}.toolbar .active{background:var(--gold);color:#17130e}.grid{display:grid;gap:14px}.card{border:1px solid var(--line);background:rgba(12,24,20,.82);padding:20px;border-radius:15px}.meta{color:var(--gold);font:700 10px Arial;letter-spacing:.1em;text-transform:uppercase}.card h2{margin:7px 0;font-size:22px;font-weight:400}.note{white-space:pre-wrap;line-height:1.55}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.danger{color:#e7b0aa}.empty{border:1px dashed var(--line);padding:45px;text-align:center;color:var(--muted)}.modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:11000}.modal.show{display:grid}.box{width:min(620px,96vw);max-height:88vh;overflow:auto;background:#0c1814;border:1px solid var(--line);padding:25px;border-radius:15px}label{display:block;color:var(--gold);font:700 10px Arial;letter-spacing:.1em;text-transform:uppercase;margin:15px 0 6px}input,textarea,select{width:100%;padding:11px;background:#07110e;border:1px solid var(--line);color:var(--cream);border-radius:7px}textarea{min-height:110px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.error{color:#e7b0aa;margin-top:10px}@media(max-width:760px){nav{display:none}.row{grid-template-columns:1fr}}
+.catalog-search{display:flex;gap:8px;align-items:center}.catalog-search input{flex:1;min-width:0}.catalog-search button{white-space:nowrap}.catalog-status{margin:7px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}.toolbar #newBtn{margin-left:auto}@media(max-width:540px){.toolbar #newBtn{margin-left:0}.catalog-search{flex-wrap:wrap}.catalog-search input{flex-basis:100%}.modal{padding:12px}.box{max-height:90dvh}input,textarea,select{font-size:16px}}
 </style><link rel="stylesheet" href="assets/paper-gremlin-app.css?v=20261223c">
 <link rel="stylesheet" href="assets/paper-gremlin-header.css?v=20261225">
-</head><body><header class="top"><a class="brand" href="dashboard.html"><span class="mark">✦</span>Paper Gremlin</a><nav><a href="dashboard.html">Home</a><a href="discover.html">Discover</a><a href="clubs.html">Clubs</a><a href="reading-tracker.html">Tracker</a><a href="dogears.html">DogEars</a><a href="badges.html">Badges</a></nav></header><main><div class="kicker">Fold the corner</div><h1>DogEars</h1><p class="sub">Save your place and your thoughts without relying on page numbers. Chapter, section, progress, and a short text anchor help the same DogEar make sense across editions.</p><div class="reading-context" id="readingContext"></div><div class="toolbar"><button class="active" data-filter="mine">My DogEars</button><button data-filter="shared">Shared with my clubs</button><button id="newBtn" disabled>+ New DogEar</button></div><div id="list" class="grid"></div></main>
-<div class="modal" id="modal"><div class="box"><button class="btn" id="close" style="float:right">×</button><div class="kicker">Save a reading place</div><h2 id="formTitle">New DogEar</h2><form id="form"><input type="hidden" id="dogearId"><label>Book</label><select id="book" required></select><div class="row"><div><label>Chapter</label><input id="chapter" maxlength="160" placeholder="Chapter 7"></div><div><label>Section</label><input id="section" maxlength="160" placeholder="The Council"></div></div><label>Progress through book (%)</label><input id="progress" type="number" min="0" max="100" step=".1" placeholder="42"><label>Text anchor</label><input id="anchor" maxlength="500" placeholder="A short phrase near where you stopped"><label>Your note</label><textarea id="note" maxlength="4000" placeholder="What were you thinking here? URLs are not allowed."></textarea><label>Visibility</label><select id="visibility"><option value="private">Private</option><option value="club">Share with a book club</option></select><div id="clubWrap" style="display:none"><label>Book club</label><select id="club"></select></div><div class="error" id="error" role="status"></div><div class="actions"><button class="btn" type="submit">Save DogEar</button><button class="btn" type="button" id="cancel">Cancel</button></div></form></div></div>
+</head><body><header class="top"><a class="brand" href="dashboard.html"><span class="mark">✦</span>Paper Gremlin</a><nav><a href="dashboard.html">Home</a><a href="discover.html">Discover</a><a href="clubs.html">Clubs</a><a href="reading-tracker.html">Tracker</a><a href="dogears.html">DogEars</a><a href="badges.html">Badges</a></nav></header><main><div class="kicker">Fold the corner</div><h1>DogEars</h1><p class="sub">Save your place and your thoughts without relying on page numbers. Chapter, section, progress, and a short text anchor help the same DogEar make sense across editions.</p><div class="reading-context" id="readingContext"></div><div class="toolbar"><button class="active" data-filter="mine">My DogEars</button><button data-filter="shared">Shared with my clubs</button><button id="newBtn" class="btn primary" disabled>+ Add DogEar</button></div><div id="list" class="grid"></div></main>
+<div class="modal" id="modal"><div class="box"><button class="btn" id="close" style="float:right">×</button><div class="kicker">Save a reading place</div><h2 id="formTitle">New DogEar</h2><form id="form"><input type="hidden" id="dogearId"><div id="catalogPicker"><label for="catalogQuery">Find a book in Paper Gremlin</label><div class="catalog-search"><input id="catalogQuery" type="search" maxlength="120" placeholder="Search by title or author"><button class="btn" type="button" id="catalogSearchBtn">Find book</button></div><p class="catalog-status" id="catalogSearchStatus" role="status">Search the catalog or choose a book below.</p></div><label for="book">Book</label><select id="book" required></select><div class="row"><div><label>Chapter</label><input id="chapter" maxlength="160" placeholder="Chapter 7"></div><div><label>Section</label><input id="section" maxlength="160" placeholder="The Council"></div></div><label>Progress through book (%)</label><input id="progress" type="number" min="0" max="100" step=".1" placeholder="42"><label>Text anchor</label><input id="anchor" maxlength="500" placeholder="A short phrase near where you stopped"><label>Your note</label><textarea id="note" maxlength="4000" placeholder="What were you thinking here? URLs are not allowed."></textarea><label>Visibility</label><select id="visibility"><option value="private">Private</option><option value="club">Share with a book club</option></select><div id="clubWrap" style="display:none"><label>Book club</label><select id="club"></select></div><div class="error" id="error" role="status"></div><div class="actions"><button class="btn primary" type="submit">Save DogEar</button><button class="btn" type="button" id="cancel">Cancel</button></div></form></div></div>
 <script src="assets/dogear-context.js?v=20261228"></script>
 <script>
 const S="https://nrtutxjznkfvvbmaagum.supabase.co",K="sb_publishable_C2t5VVsQQGqHhniETEky6A_XDK1Oycu",sb=supabase.createClient(S,K);
 const C=PGDogEarContext, requestScope=C.parse(location.search);
-let user,items=[],books=[],clubs=[],filter="mine",profileMap=new Map(),scope=null,scopeError="",loadGeneration=0;
+let user,items=[],books=[],clubs=[],filter="mine",profileMap=new Map(),scope=null,scopeError="",loadGeneration=0,searchGeneration=0;
+const catalogChoices=new Map(),CATALOG="https://paper-gremlin-catalog.threegremlinsliteraryagency.workers.dev";
 const $=x=>document.getElementById(x),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const noUrl=s=>!/(https?:\/\/|www\.|[a-z0-9][a-z0-9.-]*\.(com|net|org|io|co|us|uk|ca|edu|gov)(\/|\s|$))/i.test(s||"");
 const fields="id,title,authors,catalog_work_id,google_books_id";
@@ -17,9 +19,60 @@ function addBook(book){
   if(!book?.id)return;
   if(!books.some(b=>String(b.id)===String(book.id)))books.push(book);
 }
+function choiceKey(value){return String(value||"").startsWith("catalog:")?C.workKey(String(value).slice(8)):""}
+function bookLabel(b){const authors=Array.isArray(b.author_names)?b.author_names:Array.isArray(b.authors)?b.authors:[];return [b.title||"Untitled",authors.join(", "),b.first_publish_year].filter(Boolean).join(" · ")}
 function refreshBookOptions(selected=""){
-  $("book").innerHTML='<option value="">Choose a book…</option>'+books.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title))).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+'</option>').join("");
-  $("book").value=selected?String(selected):"";
+  const option=(value,b)=>'<option value="'+esc(value)+'">'+esc(bookLabel(b))+'</option>';
+  const results=[...catalogChoices].map(([key,b])=>{const local=books.find(x=>x.google_books_id==="OL-"+key);return option(local?local.id:"catalog:"+key,b)}).join("");
+  const existing=books.slice().sort((a,b)=>String(a.title).localeCompare(String(b.title))).map(b=>option(b.id,b)).join("");
+  $("book").innerHTML='<option value="">Choose a book…</option>'+(results?'<optgroup label="Catalog search results">'+results+'</optgroup>':"")+(existing?'<optgroup label="Local books">'+existing+'</optgroup>':"");
+  $("book").value=String(selected||"");
+}
+function resetPicker(visible){
+  searchGeneration++;catalogChoices.clear();$("catalogPicker").hidden=!visible;
+  $("catalogQuery").value="";$("catalogSearchBtn").disabled=false;
+  $("catalogSearchStatus").textContent="Search the catalog or choose a book below.";
+}
+async function searchCatalog(){
+  const query=$("catalogQuery").value.trim();
+  if(query.length<2){$("catalogSearchStatus").textContent="Enter at least two characters.";return}
+  const generation=++searchGeneration,previous=$("book").value;
+  $("catalogSearchBtn").disabled=true;$("catalogSearchStatus").textContent="Searching Paper Gremlin…";
+  try{
+    const res=await fetch(CATALOG+"/search?"+new URLSearchParams({q:query,limit:"20"}),{signal:AbortSignal.timeout(10000)});
+    if(!res.ok)throw Error("Catalog search is temporarily unavailable.");
+    const data=await res.json();
+    if(generation!==searchGeneration)return;
+    const selected=choiceKey(previous),keep=selected?catalogChoices.get(selected):null;
+    catalogChoices.clear();
+    const matches=(Array.isArray(data.books)?data.books:[]).filter(b=>C.workKey(b.work_key)&&b.title);
+    for(const b of matches)catalogChoices.set(C.workKey(b.work_key),b);
+    if(keep&&!catalogChoices.has(selected))catalogChoices.set(selected,keep);
+    let next=previous;
+    if(matches.length===1){const key=C.workKey(matches[0].work_key);next=books.find(b=>b.google_books_id==="OL-"+key)?.id||"catalog:"+key;}
+    else if(matches.length>1)next="";
+    refreshBookOptions(next);
+    $("catalogSearchStatus").textContent=matches.length?matches.length+" result"+(matches.length===1?"":"s")+" — choose the matching book below.":"No catalog matches. Try a different title or author.";
+    if(matches.length)$("book").focus();
+  }catch(error){if(generation===searchGeneration)$("catalogSearchStatus").textContent="Catalog search failed. Please try again."}
+  finally{if(generation===searchGeneration)$("catalogSearchBtn").disabled=false}
+}
+async function ensureCatalogBook(key){
+  key=C.workKey(key);if(!key)throw Error("Choose a valid catalog book.");
+  const {data:existing,error:lookupError}=await sb.from("books").select(fields).eq("google_books_id","OL-"+key).limit(1).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing){addBook(existing);return existing}
+  const response=await fetch(CATALOG+"/works/"+key,{signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error("Paper Gremlin could not load this catalog book. Please try again.");
+  const work=await response.json();
+  if(C.workKey(work.work_key)!==key||!work.title)throw Error("The catalog returned an unexpected book.");
+  const isbns=(Array.isArray(work.isbn)?work.isbn:[]).map(v=>String(v).replace(/[^0-9Xx]/g,"").toUpperCase());
+  const {data:id,error}=await sb.rpc("get_or_create_book",{new_isbn_13:isbns.find(v=>/^97[89][0-9]{10}$/.test(v))||null,new_isbn_10:isbns.find(v=>/^\d{9}[0-9X]$/.test(v))||null,new_google_books_id:"OL-"+key,new_title:work.title,new_subtitle:work.subtitle||null,new_authors:Array.isArray(work.author_names)?work.author_names:[],new_publisher:null,new_published_date:work.first_publish_year?String(work.first_publish_year):null,new_description:work.description||null,new_cover_url:work.cover_url||null});
+  if(error)throw error;
+  if(!C.bookId(id))throw Error("Paper Gremlin did not return a valid book ID.");
+  const local=await findBook(id);
+  if(!local)throw Error("Paper Gremlin could not resolve the saved book.");
+  addBook(local);return local;
 }
 async function findBook(id){
   const {data,error}=await sb.from("books").select(fields).eq("id",Number(id)).maybeSingle();
@@ -73,7 +126,7 @@ function renderContext(){
   if(back)ctx.innerHTML+=' <a href="'+esc(back)+'">Back to book</a>';
   ctx.innerHTML+=' <a href="dogears.html?all=1">All DogEars</a>';
   if(scope&&!scope.explicit)ctx.innerHTML+=' <a href="profile.html">Change current book</a>';
-  $("newBtn").disabled=!!scopeError||!!scope&&!scope.bookId&&!C.bookHref(scope,true);
+  $("newBtn").disabled=!!scopeError;
 }
 async function init(){
   $("newBtn").disabled=true;
@@ -85,10 +138,9 @@ async function init(){
       sb.from("books").select(fields).order("title").limit(1000),
       sb.from("club_members").select("club_id,clubs(id,name)").eq("user_id",u.id).eq("membership_status","active").is("banned_at",null)
     ]);
-    if(b.error)throw b.error;
-    books=b.data||[];
+    books=b.error?[]:b.data||[];
     clubs=(cm.data||[]).map(x=>x.clubs).filter(Boolean);
-    try{scope=await resolveScope()}catch(error){scopeError=error.message||"Could not load the selected book."}
+    try{scope=await resolveScope()}catch(error){if(requestScope.requested&&!requestScope.all)scopeError=error.message||"Could not load the selected book.";else scope=null;}
     refreshBookOptions(scope?.bookId);
     $("club").innerHTML='<option value="">Choose a club…</option>'+clubs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
     $("newBtn").disabled=false;renderContext();await load();
@@ -130,21 +182,22 @@ function render(){
 }
 function openForm(){
   if(!user||scopeError)return;
-  if(scope&&!scope.bookId){
-    const href=C.bookHref(scope,true);
-    if(href)location.href=href;
-    return;
+  $("form").reset();$("dogearId").value="";resetPicker(!scope?.explicit);
+  let selected=scope?.bookId||"";
+  if(!selected&&C.workKey(scope?.workKey)){
+    const key=C.workKey(scope.workKey);catalogChoices.set(key,{work_key:key,title:scope.title});selected="catalog:"+key;
   }
-  $("form").reset();$("dogearId").value="";refreshBookOptions(scope?.bookId);
-  $("book").disabled=!!scope?.bookId;
-  $("formTitle").textContent="New DogEar";$("clubWrap").style.display="none";
+  refreshBookOptions(selected);
+  if(!selected&&scope?.catalogId){$("book").innerHTML+='<option value="scoped-work">'+esc(scope.title)+'</option>';$("book").value="scoped-work";}
+  $("book").disabled=!!scope?.explicit;
+  $("formTitle").textContent="Add DogEar";$("clubWrap").style.display="none";
   $("error").textContent="";$("modal").classList.add("show");
-  (scope?.bookId?$("chapter"):$("book")).focus();
+  (scope?.explicit?$("chapter"):$("catalogQuery")).focus();
 }
 function edit(id){
   const x=items.find(y=>y.id===id);if(!x)return;
-  $("dogearId").value=x.id;refreshBookOptions(x.book_id);
-  $("book").disabled=!!scope||!x.book_id;
+  resetPicker(false);$("dogearId").value=x.id;refreshBookOptions(x.book_id);
+  $("book").disabled=true;
   if(!x.book_id){$("book").innerHTML='<option value="">'+esc(scope?.title||"Catalog book")+'</option>';}
   $("chapter").value=x.chapter_label||"";$("section").value=x.section_label||"";$("progress").value=x.progress_percent??"";
   $("anchor").value=x.anchor_text||"";$("note").value=x.note_text||"";$("visibility").value=x.visibility;$("club").value=x.club_id||"";
@@ -157,27 +210,42 @@ async function save(e){
   const vis=$("visibility").value,clubId=vis==="club"?Number($("club").value)||null:null;
   if(vis==="club"&&!clubId){$("error").textContent="Choose a club to share with.";return}
   const id=$("dogearId").value,old=id?items.find(x=>String(x.id)===id):null;
-  const selectedBook=books.find(b=>String(b.id)===String($("book").value));
-  if(!selectedBook&&!old?.work_id){$("error").textContent="Choose a book.";return}
-  const bookId=selectedBook?Number(selectedBook.id):null;
-  const sameBook=old&&String(old.book_id||"")===String(bookId||"");
-  const workId=C.catalogId(selectedBook?.catalog_work_id)||(sameBook?C.catalogId(old.work_id):"")||(scope&&bookId&&String(scope.bookId)===String(bookId)?C.catalogId(scope.catalogId):"")||null;
+  const selectedValue=$("book").value,selectedKey=choiceKey(selectedValue);
+  let selectedBook=books.find(b=>String(b.id)===String(selectedValue));
+  const workOnly=selectedValue==="scoped-work"&&C.catalogId(scope?.catalogId);
+  if(!selectedBook&&!selectedKey&&!workOnly&&!old?.work_id){$("error").textContent="Choose a book from Paper Gremlin.";return}
   const progress=$("progress").value===""?null:Number($("progress").value);
   const chapter=$("chapter").value.trim(),section=$("section").value.trim(),anchor=$("anchor").value.trim(),note=$("note").value.trim();
   if(progress!==null&&(!Number.isFinite(progress)||progress<0||progress>100)){$("error").textContent="Progress must be between 0 and 100.";return}
   if(!chapter&&!section&&progress===null&&!anchor&&!note){$("error").textContent="Add a reading place or a note first.";return}
-  const row={user_id:user.id,book_id:bookId,work_id:workId,chapter_label:chapter||null,section_label:section||null,progress_percent:progress,anchor_text:anchor||null,note_text:note||null,visibility:vis,club_id:clubId};
   const button=$("form").querySelector('[type="submit"]');if(button.disabled)return;
   button.disabled=true;
   try {
+    if(selectedKey)selectedBook=await ensureCatalogBook(selectedKey);
+    const bookId=selectedBook?Number(selectedBook.id):null;
+    const sameBook=old&&String(old.book_id||"")===String(bookId||"");
+    const localKey=C.workKey(String(selectedBook?.google_books_id||"").replace(/^OL-/,""));
+    let workId=C.catalogId(selectedBook?.catalog_work_id)||(sameBook?C.catalogId(old.work_id):"")||workOnly||null;
+    const sameScope=!!scope&&(!!bookId&&String(scope.bookId)===String(bookId)||!!scope.workKey&&(selectedKey===scope.workKey||localKey===scope.workKey)||!!workId&&workId===scope.catalogId);
+    if(!workId&&sameScope)workId=C.catalogId(scope.catalogId)||null;
+    if(!workId&&(selectedKey||localKey)){
+      const key=selectedKey||localKey;
+      const {data,error}=await sb.from("book_catalog_works").select("id").in("source_work_key",[key,"/works/"+key]).limit(1).maybeSingle();
+      if(error)throw error;
+      workId=C.catalogId(data?.id)||null;
+    }
+    const row={user_id:user.id,book_id:bookId,work_id:workId,chapter_label:chapter||null,section_label:section||null,progress_percent:progress,anchor_text:anchor||null,note_text:note||null,visibility:vis,club_id:clubId};
     const {error}=id?await sb.from("dogears").update(row).eq("id",Number(id)):await sb.from("dogears").insert(row);
     if(error)throw error;
-    $("modal").classList.remove("show");await load();
+    if(!id&&scope&&!sameScope&&!scope.explicit){scope=null;history.replaceState({},"","dogears.html?all=1");}
+    else if(sameScope&&scope){if(bookId)scope.bookId=C.bookId(bookId);if(workId)scope.catalogId=workId;}
+    filter="mine";document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x.dataset.filter==="mine"));renderContext();
+    searchGeneration++;$("modal").classList.remove("show");await load();
   }catch(error){$("error").textContent=error.message||"DogEar could not be saved.";}finally{button.disabled=false;}
 }
 async function moderate(id){const {error}=await sb.rpc("moderate_dogear",{p_dogear_id:id,p_hide:true});if(error){alert(error.message);return}await load()}
 async function removeDogEar(id){if(!confirm("Delete this DogEar?"))return;const {error}=await sb.from("dogears").delete().eq("id",id);if(error){alert(error.message);return}await load()}
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));load()});
-$("newBtn").onclick=openForm;$("close").onclick=$("cancel").onclick=()=>$("modal").classList.remove("show");$("visibility").onchange=()=>$("clubWrap").style.display=$("visibility").value==="club"?"block":"none";$("form").onsubmit=save;init();
+$("newBtn").onclick=openForm;$("close").onclick=$("cancel").onclick=()=>{if($("form").querySelector('[type="submit"]').disabled)return;searchGeneration++;$("modal").classList.remove("show")};$("catalogSearchBtn").onclick=searchCatalog;$("catalogQuery").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchCatalog()}};$("visibility").onchange=()=>$("clubWrap").style.display=$("visibility").value==="club"?"block":"none";$("form").onsubmit=save;init();
 </script><script src="assets/paper-gremlin-nav.js?v=20261225"></script>
 </body></html>
