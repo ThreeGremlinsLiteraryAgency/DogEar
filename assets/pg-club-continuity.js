@@ -26,6 +26,7 @@
  function draw(data){
   panel.replaceChildren(make('h2','Club continuity'));
   const privileged=data.is_president||data.is_admin;
+  if(data.status==='deleted'){msg('This club has been deleted. Site administrators can recover it to read-only history from the Clubs page.');return;}
   if(data.status==='archived'){msg('Archived club · read-only history. Discussions and reading records are preserved.');return;}
   if(data.notice_kind){
    const notice=make('div',undefined,'pgc-notice');
@@ -55,10 +56,12 @@
   const main=document.querySelector('main');if(!main)return;
   if(page==='clubs.html'){
    const {data,error}=await client.rpc('pg_club_continuity_overview');if(error||!data)return;
-   if(!data.notices?.length&&!data.archived?.length)return;
+   const {data:deleted}=await client.rpc('pg_deleted_club_overview');
+   if(!data.notices?.length&&!data.archived?.length&&!deleted?.length)return;
    main.prepend(panel);panel.append(make('h2','Club notices & archives'));
    for(const n of data.notices||[]){const row=make('div',undefined,'pgc-notice');row.append(make('p',(n.kind==='deletion'?'Deletion notice: ':'Inactive president review: ')+n.name+' · '+date(n.due_at)));addLink(row,n.id,'View club notice');panel.append(row)}
    if(data.archived?.length){panel.append(make('p','Archived clubs','pgc-title'));const group=make('div',undefined,'pgc-actions');for(const c of data.archived)addLink(group,c.id,c.name);panel.append(group);}
+   if(deleted?.length){panel.append(make('p','Deleted clubs · site administrator recovery','pgc-title'));for(const c of deleted){const row=make('div',undefined,'pgc-actions');row.append(make('span',c.name+' · '+date(c.archived_at)));addButton(row,'Recover to archive',async()=>{if(!confirm('Recover '+c.name+' as read-only history?'))return;const {error}=await client.rpc('pg_recover_deleted_club',{p_club_id:c.id});if(error){msg(error.message,true);return;}row.replaceChildren(make('span','Recovered: '+c.name));addLink(row,c.id,'View archive');});panel.append(row);}}
    return;
   }
   if(!Number.isInteger(cid)||cid<=0)return;
