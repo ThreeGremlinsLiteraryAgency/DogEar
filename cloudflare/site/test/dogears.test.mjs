@@ -70,7 +70,7 @@ test("a direct book link resolves the exact book even outside the initial dropdo
   const mock={from(table){
     assert.equal(table,"books");return{select(){return this},eq(col,value){rows.push([col,value]);return this},maybeSingle:async()=>({data:selected})}
   },rpc(){throw Error("Current-reading fallback must not run for a book link")}};
-  const c=vm.createContext({PGDogEarContext:context(),location:{search:"?book_id=92557"},supabase:{createClient:()=>mock},document:{getElementById:$,querySelectorAll:()=>[]},URLSearchParams});
+  const c=vm.createContext({window:{},PGDogEarContext:context(),location:{search:"?book_id=92557"},supabase:{createClient:()=>mock},document:{getElementById:$,querySelectorAll:()=>[]},URLSearchParams});
   vm.runInContext(source,c);
   const resolved=await c.resolveScope();
   assert.equal(resolved.bookId,"92557");assert.equal(resolved.title,"Specific book");
@@ -83,7 +83,7 @@ function pickerHarness(fetch, mock, search=""){
     if(!nodes.has(id))nodes.set(id,{value:"",hidden:false,disabled:false,style:{},innerHTML:"",textContent:"",classList:{add(){},remove(){}},focus(){},reset(){},querySelector:()=>saveButton});
     return nodes.get(id)
   };
-  const ctx=vm.createContext({PGDogEarContext:context(),location:{search},history:{replaceState(){}},supabase:{createClient:()=>mock},document:{getElementById:$,querySelectorAll:()=>[]},URLSearchParams,AbortSignal,fetch});
+  const ctx=vm.createContext({window:{},PGDogEarContext:context(),location:{search},history:{replaceState(){}},supabase:{createClient:()=>mock},document:{getElementById:$,querySelectorAll:()=>[]},URLSearchParams,AbortSignal,fetch});
   vm.runInContext(source,ctx);
   vm.runInContext('user={id:"reader"};load=async()=>{}',ctx);
   $("visibility").value="private";

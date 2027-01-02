@@ -4,7 +4,7 @@
 .catalog-search{display:flex;gap:8px;align-items:center}.catalog-search input{flex:1;min-width:0}.catalog-search button{white-space:nowrap}.catalog-status{margin:7px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}.toolbar #newBtn{margin-left:auto}@media(max-width:540px){.toolbar #newBtn{margin-left:0}.catalog-search{flex-wrap:wrap}.catalog-search input{flex-basis:100%}.modal{padding:12px}.box{max-height:90dvh}input,textarea,select{font-size:16px}}
 </style><link rel="stylesheet" href="assets/paper-gremlin-app.css?v=20261223c">
 <link rel="stylesheet" href="assets/paper-gremlin-header.css?v=20261225">
-</head><body><header class="top"><a class="brand" href="dashboard.html"><span class="mark">✦</span>Paper Gremlin</a><nav><a href="dashboard.html">Home</a><a href="discover.html">Discover</a><a href="clubs.html">Clubs</a><a href="reading-tracker.html">Tracker</a><a href="dogears.html">DogEars</a><a href="badges.html">Badges</a></nav></header><main><div class="kicker">Fold the corner</div><h1>DogEars</h1><p class="sub">Save your place and your thoughts without relying on page numbers. Chapter, section, progress, and a short text anchor help the same DogEar make sense across editions.</p><div class="reading-context" id="readingContext"></div><div class="toolbar"><button class="active" data-filter="mine">My DogEars</button><button data-filter="shared">Shared with my clubs</button><button id="newBtn" class="btn primary" disabled>+ Add DogEar</button></div><div id="list" class="grid"></div></main>
+<link rel="stylesheet" href="assets/reading-progress.css?v=20270101"><script id="pg-reading-progress-source" src="assets/reading-progress.js?v=20270101"></script></head><body><header class="top"><a class="brand" href="dashboard.html"><span class="mark">✦</span>Paper Gremlin</a><nav><a href="dashboard.html">Home</a><a href="discover.html">Discover</a><a href="clubs.html">Clubs</a><a href="reading-tracker.html">Tracker</a><a href="dogears.html">DogEars</a><a href="badges.html">Badges</a></nav></header><main><div class="kicker">Fold the corner</div><h1>DogEars</h1><p class="sub">Save your place and your thoughts without relying on page numbers. Chapter, section, progress, and a short text anchor help the same DogEar make sense across editions.</p><div class="reading-context" id="readingContext"></div><div class="toolbar"><button class="active" data-filter="mine">My DogEars</button><button data-filter="shared">Shared with my clubs</button><button id="newBtn" class="btn primary" disabled>+ Add DogEar</button></div><div id="list" class="grid"></div></main>
 <div class="modal" id="modal"><div class="box"><button class="btn" id="close" style="float:right">×</button><div class="kicker">Save a reading place</div><h2 id="formTitle">New DogEar</h2><form id="form"><input type="hidden" id="dogearId"><div id="catalogPicker"><label for="catalogQuery">Find a book in Paper Gremlin</label><div class="catalog-search"><input id="catalogQuery" type="search" maxlength="120" placeholder="Search by title or author"><button class="btn" type="button" id="catalogSearchBtn">Find book</button></div><p class="catalog-status" id="catalogSearchStatus" role="status">Search the catalog or choose a book below.</p></div><label for="book">Book</label><select id="book" required></select><div class="row"><div><label>Chapter</label><input id="chapter" maxlength="160" placeholder="Chapter 7"></div><div><label>Section</label><input id="section" maxlength="160" placeholder="The Council"></div></div><label>Progress through book (%)</label><input id="progress" type="number" min="0" max="100" step=".1" placeholder="42"><label>Text anchor</label><input id="anchor" maxlength="500" placeholder="A short phrase near where you stopped"><label>Your note</label><textarea id="note" maxlength="4000" placeholder="What were you thinking here? URLs are not allowed."></textarea><label>Visibility</label><select id="visibility"><option value="private">Private</option><option value="club">Share with a book club</option></select><div id="clubWrap" style="display:none"><label>Book club</label><select id="club"></select></div><div class="error" id="error" role="status"></div><div class="actions"><button class="btn primary" type="submit">Save DogEar</button><button class="btn" type="button" id="cancel">Cancel</button></div></form></div></div>
 <script src="assets/dogear-context.js?v=20261228"></script>
 <script>
@@ -151,6 +151,7 @@ async function init(){
 async function load(){
   const generation=++loadGeneration;
   if(!user)return;
+  $("list").innerHTML='<div class="empty">Loading DogEars…</div>';
   if(scopeError){$("list").innerHTML='<div class="empty">The selected book could not be resolved.</div>';return}
   let q=sb.from("dogears").select("id,user_id,book_id,work_id,chapter_label,section_label,progress_percent,anchor_text,note_text,visibility,club_id,created_at,updated_at,books(id,title,authors,catalog_work_id,google_books_id),clubs(name)").order("created_at",{ascending:false});
   if(filter==="mine")q=q.eq("user_id",user.id);else q=q.eq("visibility","club").eq("is_hidden",false);
@@ -165,20 +166,78 @@ async function load(){
     if(generation!==loadGeneration)return;
     profileMap=new Map((p||[]).map(x=>[x.id,x]));
   }else profileMap=new Map();
+  await pgRefreshProgress(generation);if(generation!==loadGeneration)return;
   render();
 }
+const pgProgress=window.PGReadingProgress;
+let pgRecords=new Map(),pgProgressError=false;
+const pgRevealed=new Set();
+function pgLocalId(x){
+  if(x?.book_id||x?.bookId)return Number(x.book_id||x.bookId);
+  const work=x?.work_id||x?.catalogId;
+  const workKey=x?.workKey;
+  const match=books.find(b=>(work&&String(b.catalog_work_id)===String(work))||(workKey&&b.google_books_id==='OL-'+workKey));
+  return match?Number(match.id):null;
+}
+async function pgRefreshProgress(generation){
+  if(generation!==loadGeneration)return;
+  pgRecords=new Map();pgProgressError=false;
+  const ids=[...new Set([pgLocalId(scope),...items.map(pgLocalId)].filter(Boolean))];
+  if(!ids.length)return;
+  try{
+    const {data,error}=await sb.from('user_reading_history').select(pgProgress.columns).eq('user_id',user.id).in('book_id',ids);
+    if(error)throw error;
+    if(generation!==loadGeneration)return;
+    pgRecords=new Map((data||[]).map(r=>[Number(r.book_id),r]));
+  }catch(error){if(generation!==loadGeneration)return;pgProgressError=true;console.warn('Reading progress unavailable',error?.message)}
+}
+function pgRow(x){return pgRecords.get(pgLocalId(x))||null}
+async function pgEditProgress(x,title){
+  const id=pgLocalId(x);
+  await pgProgress.edit({sb,userId:user.id,bookId:id,title,row:pgProgressError?undefined:pgRow(x),resolveBook:async()=>{
+    let key=x?.workKey;
+    if(!key&&(x?.work_id||x?.catalogId)){
+      const {data,error}=await sb.from('book_catalog_works').select('source_work_key').eq('id',x.work_id||x.catalogId).maybeSingle();
+      if(error)throw error;key=C.workKey(data?.source_work_key);
+    }
+    if(!key)throw Error('Open the book details to identify this book.');
+    const local=await ensureCatalogBook(key);
+    if(scope===x){scope.bookId=C.bookId(local.id);scope.catalogId=C.catalogId(local.catalog_work_id)||scope.catalogId;}
+    return Number(local.id);
+  },onSaved:async()=>{$('list').replaceChildren();await load()}});
+}
+function pgPanel(){
+  let panel=$('pg-my-progress');
+  if(!panel){panel=document.createElement('section');panel.id='pg-my-progress';panel.className='pg-progress-panel';$('readingContext').after(panel);}
+  panel.replaceChildren();
+  if(!scope||scopeError){panel.hidden=true;return}
+  panel.hidden=false;
+  const left=document.createElement('div'),label=document.createElement('strong'),current=document.createElement('p'),button=document.createElement('button');
+  label.textContent='My reading progress';current.textContent=pgProgressError?'Progress unavailable — spoilers stay hidden.':pgProgress.label(pgRow(scope))+' · Shared DogEars unlock as you read.';
+  left.append(label,current);button.type='button';button.className='pg-progress-button';button.textContent='Update progress';button.onclick=()=>pgEditProgress(scope,scope.title);
+  panel.append(left,button);
+}
 function render(){
+  pgPanel();
   if(!items.length){
-    const message=filter==="mine"?(scope?"No DogEars for this book yet. Add your first DogEar.":"No DogEars yet. Fold your first corner."):"No shared DogEars from your clubs yet.";
-    $("list").innerHTML='<div class="empty">'+esc(message)+'</div>';return
+    const message=filter==='mine'?(scope?'No DogEars for this book yet. Add your first DogEar.':'No DogEars yet. Fold your first corner.'):'No shared DogEars from your clubs yet.';
+    $('list').innerHTML='<div class="empty">'+esc(message)+'</div>';return;
   }
-  $("list").innerHTML=items.map(x=>{
-    const own=x.user_id===user.id,p=profileMap.get(x.user_id),who=p?.display_name||p?.username||"Paper Gremlin reader",loc=[x.chapter_label,x.section_label,x.progress_percent!=null?x.progress_percent+"%":""].filter(Boolean).join(" · ");
-    return '<article class="card"><div class="meta">'+esc(x.visibility==="club"?(x.clubs?.name||"Shared DogEar")+" · "+who:"Private DogEar")+'</div><h2>'+esc(x.books?.title||scope?.title||"Book")+'</h2><div class="muted">'+esc(loc||"Saved reading place")+'</div>'+(x.anchor_text?'<p>“'+esc(x.anchor_text)+'”</p>':'')+(x.note_text?'<div class="note">'+esc(x.note_text)+'</div>':'')+((own||x.visibility==="club")?'<div class="actions">'+(own?'<button class="btn edit" data-id="'+x.id+'">Edit</button><button class="btn danger del" data-id="'+x.id+'">Delete</button>':'')+(!own&&x.visibility==="club"?'<button class="btn danger mod" data-id="'+x.id+'">Hide shared DogEar</button>':'')+'</div>':'')+'</article>';
-  }).join("");
-  document.querySelectorAll(".edit").forEach(b=>b.onclick=()=>edit(Number(b.dataset.id)));
-  document.querySelectorAll(".del").forEach(b=>b.onclick=()=>removeDogEar(Number(b.dataset.id)));
-  document.querySelectorAll(".mod").forEach(b=>b.onclick=()=>moderate(Number(b.dataset.id)));
+  $('list').innerHTML=items.map(x=>{
+    const own=x.user_id===user.id,p=profileMap.get(x.user_id),who=p?.display_name||p?.username||'Paper Gremlin reader';
+    const unlocked=own||pgProgress.canRead(pgRow(x),x)||pgRevealed.has(String(x.id));
+    const loc=[x.chapter_label,x.section_label,x.progress_percent!=null?x.progress_percent+'%':''].filter(Boolean).join(' · ');
+    const title=x.books?.title||scope?.title||'Book';
+    const hidden='<div class="pg-spoiler"><strong>Potential spoiler — DogEar hidden</strong><p>'+esc(pgProgressError?'Progress unavailable.':pgProgress.label(pgRow(x))==='Not set'?'Set your progress to unlock notes as you read.':'This note is ahead of your progress or its location cannot be compared safely.')+'</p><button type="button" class="pg-progress-button pg-reveal" data-id="'+x.id+'">Reveal this DogEar</button></div>';
+    const contents=unlocked?'<div class="muted">'+esc(loc||'Saved reading place')+'</div>'+(x.anchor_text?'<p>“'+esc(x.anchor_text)+'”</p>':'')+(x.note_text?'<div class="note">'+esc(x.note_text)+'</div>':''):hidden;
+    return '<article class="card"><div class="meta">'+esc(x.visibility==='club'?(x.clubs?.name||'Shared DogEar')+' · '+who:'Private DogEar')+'</div><h2>'+esc(title)+'</h2>'+contents+'<div class="actions">'+(own?'<button class="btn edit" data-id="'+x.id+'">Edit</button><button class="btn danger del" data-id="'+x.id+'">Delete</button>':'')+(!own&&x.visibility==='club'?'<button class="btn danger mod" data-id="'+x.id+'">Hide shared DogEar</button>':'')+(!scope?'<button class="pg-progress-button pg-card-progress" data-id="'+x.id+'">My progress: '+esc(pgProgress.label(pgRow(x)))+'</button>':'')+(!own&&pgRevealed.has(String(x.id))&&!pgProgress.canRead(pgRow(x),x)?'<button class="pg-progress-button pg-hide" data-id="'+x.id+'">Hide spoiler again</button>':'')+'</div></article>';
+  }).join('');
+  document.querySelectorAll('.edit').forEach(b=>b.onclick=()=>edit(Number(b.dataset.id)));
+  document.querySelectorAll('.del').forEach(b=>b.onclick=()=>removeDogEar(Number(b.dataset.id)));
+  document.querySelectorAll('.mod').forEach(b=>b.onclick=()=>moderate(Number(b.dataset.id)));
+  document.querySelectorAll('.pg-reveal').forEach(b=>b.onclick=()=>{pgRevealed.add(String(b.dataset.id));render()});
+  document.querySelectorAll('.pg-hide').forEach(b=>b.onclick=()=>{pgRevealed.delete(String(b.dataset.id));render()});
+  document.querySelectorAll('.pg-card-progress').forEach(b=>b.onclick=()=>{const x=items.find(v=>String(v.id)===b.dataset.id);if(x)pgEditProgress(x,x.books?.title||'Book')});
 }
 function openForm(){
   if(!user||scopeError)return;
